@@ -9,3 +9,4 @@ testing.txt
 test/
 .nyc_output/
 transformed/
+workspace/
