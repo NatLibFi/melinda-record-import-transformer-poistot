@@ -1,5 +1,6 @@
-import {describe} from 'node:test';
+import {describe, test} from 'node:test';
 import assert from 'node:assert';
+import {readFileSync} from 'node:fs';
 import {READERS} from '@natlibfi/fixura';
 import {Error as ApiError} from '@natlibfi/melinda-commons';
 import generateTests from '@natlibfi/fixugen';
@@ -45,5 +46,21 @@ describe('Validation spec', () => {
       assert.equal(error.status, expectedFailStatus);
     }
   }
+});
+
+describe('Validation with valueless subfields', () => {
+  test('validates records with valueless subfields', async () => {
+    const recordData = JSON.parse(readFileSync(new URL('../../test-fixtures/validation/01/record.json', import.meta.url), 'utf8'));
+    const catField = recordData.fields.find((f) => f.tag === 'CAT');
+    const valuelessSubfield = catField.subfields.find((sf) => sf.code === 'b');
+    delete valuelessSubfield.value;
+
+    const record = new MarcRecord(recordData);
+    const validator = await createValidator('HELME');
+
+    const {failed, messages} = await validator(record, true, true);
+    assert.equal(failed, false);
+    assert(messages.every((message) => message.state === 'valid'));
+  });
 });
 
