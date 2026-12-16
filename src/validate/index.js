@@ -17,7 +17,7 @@ export default async (libraryTagUC) => {
 
   return async (record, fix, validateFixes) => {
     const opts = fix ? {fix, validateFixes} : {fix};
-    const result = await validate(record, opts);
+    const result = await validate(record, opts, {subfieldValues: false});
     return {
       record: result.record,
       failed: result.valid === false,
