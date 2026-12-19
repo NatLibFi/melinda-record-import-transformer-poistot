@@ -1,0 +1,19 @@
+{
+  "description": "handleTaggedFields: Removes $5 FENNI and $5 FI-NL fields, keeps unrelated $5 METRO",
+  "skip": false,
+  "only": false,
+  "method": "handleTaggedFields",
+  "libraryTag": "FIKKA",
+  "expectToFail": false,
+  "expectedFailStatus": 200,
+  "extraTags": [
+    "FENNI",
+    "VIOLA"
+  ],
+  "isils": [
+    "FI-NL",
+    "FI-H2",
+    "FI-DIGI",
+    "FI-NLD"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "handleSIDs: Removes only mapped FENNI and VIOLA SIDs when primary FIKKA SID absent (No local id check)",
+  "skip": false,
+  "only": false,
+  "method": "handleSIDs",
+  "libraryTag": "FIKKA",
+  "expectedLocalId": false,
+  "skipLocalSidCheck": false,
+  "expectToFail": false,
+  "expectedFailStatus": 200,
+  "extraTags": [
+    "FENNI",
+    "VIOLA"
+  ]
+}

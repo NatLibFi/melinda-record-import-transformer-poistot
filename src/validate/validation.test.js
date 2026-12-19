@@ -24,12 +24,13 @@ describe('Validation spec', () => {
     getFixture,
     libraryTag,
     expectToFail = false,
-    expectedFailStatus = 200
+    expectedFailStatus = 200,
+    extraTags = []
   }) {
     try {
       const record = new MarcRecord(getFixture('record.json'));
       const expectedResult = getFixture('expectedResult.json');
-      const validator = await createValidator(libraryTag.toUpperCase());
+      const validator = await createValidator(libraryTag.toUpperCase(), extraTags);
 
       const {failed, messages} = await validator(record, true, true);
 

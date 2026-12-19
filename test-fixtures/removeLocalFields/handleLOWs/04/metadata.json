@@ -1,0 +1,13 @@
+{
+  "description": "handleLOWs: Removes mapped FENNI/VIOLA LOWs when primary FIKKA LOW absent",
+  "skip": false,
+  "only": false,
+  "method": "handleLOWs",
+  "libraryTag": "FIKKA",
+  "expectToFail": false,
+  "expectedFailStatus": 200,
+  "extraTags": [
+    "FENNI",
+    "VIOLA"
+  ]
+}

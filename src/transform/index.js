@@ -6,6 +6,7 @@ import {MarcRecord} from '@natlibfi/marc-record';
 import {createLogger} from '@natlibfi/melinda-commons';
 
 import createValidator from '../validate/index.js';
+import {libraryTagMappings} from '../config.js';
 import {createSruOperator} from './sruOperator.js';
 import {handleLOWs, handleSIDs, handleTaggedFields} from './removeLocalFields.js';
 
@@ -85,10 +86,15 @@ export default ({sruUrl}) => (stream, validationOptions = {validate: true, fix: 
       const {localId, recordIds} = dataSet;
       // Get Records SRU
       const records = await sruPump(recordIds);
-      const transformedRecords = await transformationPump(records, localId, settings);
+
+      const mapped = libraryTagMappings[settings.libraryTag.toUpperCase()] || {tags: [], isils: []};
+      const tagValues = [settings.libraryTag.toUpperCase(), ...mapped.tags.map(tag => tag.toUpperCase())];
+      const isilValues = mapped.isils;
+
+      const transformedRecords = await transformationPump(records, localId, settings, tagValues, isilValues);
 
 
-      const validator = await createValidator(settings.libraryTag.toUpperCase());
+      const validator = await createValidator(settings.libraryTag.toUpperCase(), tagValues.slice(1));
       await validationPump(transformedRecords, validationOptions);
 
       return handleDataTransformation(rest, settings, validationOptions);
@@ -122,8 +128,9 @@ export default ({sruUrl}) => (stream, validationOptions = {validate: true, fix: 
         }
       }
 
-      function transformationPump(records, expectedLocalId, settings, transformedRecords = []) {
+      function transformationPump(records, expectedLocalId, settings, tagValues, isilValues, transformedRecords = []) {
         const [record, ...rest] = records;
+        const extraTags = tagValues.slice(1);
 
         if (record === undefined) {
           return transformedRecords;
@@ -134,31 +141,31 @@ export default ({sruUrl}) => (stream, validationOptions = {validate: true, fix: 
 
         if (record.containsFieldWithValue('STA', [{code: 'a', value: 'DELETED'}])) {
           Emitter.emit('record', {failed: true, record, messages: [{description: 'Record is already deleted', state: 'invalid'}]});
-          return transformationPump(rest, expectedLocalId, settings, transformedRecords);
+          return transformationPump(rest, expectedLocalId, settings, tagValues, isilValues, transformedRecords);
         }
 
         const {libraryTag, removeEmptyRecord, handleSubRecords} = settings;
 
         // Do changes
         const messages = [
-          handleSIDs(record, libraryTag, expectedLocalId, settings.kvpUser),
-          handleLOWs(record, libraryTag),
-          handleTaggedFields(record, libraryTag)
+          handleSIDs(record, libraryTag, expectedLocalId, settings.kvpUser, extraTags),
+          handleLOWs(record, libraryTag, extraTags),
+          handleTaggedFields(record, libraryTag, {extraTags, isils: isilValues})
         ].flat();
 
         logger.debug(JSON.stringify(messages));
 
         if (messages.some(message => (/SID found for \w+ and it does not match expected \d+/ui).test(message))) {
           Emitter.emit('record', {failed: true, record, messages: [...messages, {description: 'The record has unexpected SIDc value.', state: 'invalid'}]});
-          return transformationPump(rest, expectedLocalId, settings, transformedRecords);
+          return transformationPump(rest, expectedLocalId, settings, tagValues, isilValues, transformedRecords);
         }
 
         if (removeEmptyRecord && record.get('LOW').length < 1) {
           setRecordDeleted(record);
-          return transformationPump(rest, expectedLocalId, settings, [...transformedRecords, record]);
+          return transformationPump(rest, expectedLocalId, settings, tagValues, isilValues, [...transformedRecords, record]);
         }
 
-        return transformationPump(rest, expectedLocalId, settings, [...transformedRecords, record]);
+        return transformationPump(rest, expectedLocalId, settings, tagValues, isilValues, [...transformedRecords, record]);
 
         function setRecordDeleted(record) {
           // get leader => char 05 => set d

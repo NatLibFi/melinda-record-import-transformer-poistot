@@ -24,7 +24,9 @@ function callback({
   expectedLocalId = false,
   skipLocalSidCheck = false,
   expectToFail = false,
-  expectedFailStatus = 200
+  expectedFailStatus = 200,
+  extraTags = [],
+  isils = []
 }) {
   try {
     const record = new MarcRecord(getFixture('record.json'));
@@ -33,15 +35,15 @@ function callback({
     let result;
 
     if (method === 'handleSIDs') {
-      result = handleSIDs(record, libraryTag, expectedLocalId, skipLocalSidCheck);
+      result = handleSIDs(record, libraryTag, expectedLocalId, skipLocalSidCheck, extraTags);
     }
 
     if (method === 'handleLOWs') {
-      result = handleLOWs(record, libraryTag);
+      result = handleLOWs(record, libraryTag, extraTags);
     }
 
     if (method === 'handleTaggedFields') {
-      result = handleTaggedFields(record, libraryTag);
+      result = handleTaggedFields(record, libraryTag, {extraTags, isils});
     }
 
     // console.log(JSON.stringify(record)); // eslint-disable-line
