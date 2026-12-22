@@ -3,16 +3,17 @@ import {
   SubfieldExclusion
 } from '@natlibfi/marc-record-validators-melinda';
 
-export default async (libraryTagUC) => {
+export default async (libraryTagUC, extraTags = []) => {
+  const tags = [libraryTagUC, ...extraTags];
   const validate = validateFactory([
-    await SubfieldExclusion([
-      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${libraryTagUC}<KEEP>`, 'u')}]},
-      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${libraryTagUC} <KEEP>`, 'u')}]}
-    ]),
-    await SubfieldExclusion([
-      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${libraryTagUC}<DROP>`, 'u')}]},
-      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${libraryTagUC} <DROP>`, 'u')}]}
-    ])
+    await SubfieldExclusion(tags.flatMap((tag) => [
+      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${tag}<KEEP>`, 'u')}]},
+      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${tag} <KEEP>`, 'u')}]},
+    ])),
+    await SubfieldExclusion(tags.flatMap((tag) => [
+      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${tag}<DROP>`, 'u')}]},
+      {tag: /^\d[1-9]\d$/u, subfields: [{code: /9/u, value: new RegExp(`${tag} <DROP>`, 'u')}]},
+    ])),
   ]);
 
   return async (record, fix, validateFixes) => {

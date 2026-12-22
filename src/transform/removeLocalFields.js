@@ -1,5 +1,9 @@
-export function handleSIDs(record, libraryTag, expectedLocalId = false, skipLocalSidCheck = false) {
-  const libraryTagVariations = [libraryTag.toLowerCase().slice(0, 5), libraryTag.slice(0, 5), libraryTag.toLowerCase(), libraryTag];
+export function handleSIDs(record, libraryTag, expectedLocalId = false, skipLocalSidCheck = false, extraTags = []) {
+  const libraryTagVariations = [...new Set(
+    [libraryTag, ...extraTags].flatMap(
+      tag => [tag.toLowerCase().slice(0, 5), tag.slice(0, 5), tag.toLowerCase(), tag],
+    ),
+  )];
 
   if (!expectedLocalId || skipLocalSidCheck) {
     const fSIDs = libraryTagVariations.map(tag => record.getFields('SID', [{code: 'b', value: tag}])).flat();
@@ -33,17 +37,30 @@ export function handleSIDs(record, libraryTag, expectedLocalId = false, skipLoca
   }
 }
 
-export function handleLOWs(record, libraryTag) {
+export function handleLOWs(record, libraryTag, extraTags = []) {
   const uppercaseLibraryTag = libraryTag.toUpperCase();
   const fLOWs = record.getFields('LOW', [{code: 'a', value: uppercaseLibraryTag}]);
 
+  const messages = [];
+
   if (fLOWs.length < 1) {
-    return [`No LOW tag found for ${uppercaseLibraryTag}`];
+    messages.push(`No LOW tag found for ${uppercaseLibraryTag}`);
+  } else {
+    record.removeFields(fLOWs);
+    messages.push(`Removed LOW tag ${uppercaseLibraryTag}`);
   }
 
-  record.removeFields(fLOWs);
+  for (const extraTag of extraTags) {
+    const uppercaseExtraTag = extraTag.toUpperCase();
+    const fExtraLOWs = record.getFields('LOW', [{code: 'a', value: uppercaseExtraTag}]);
 
-  return [`Removed LOW tag ${uppercaseLibraryTag}`];
+    if (fExtraLOWs.length > 0) {
+      record.removeFields(fExtraLOWs);
+      messages.push(`Removed LOW tag ${uppercaseExtraTag}`);
+    }
+  }
+
+  return messages;
 }
 
 // DEV
@@ -52,11 +69,14 @@ export function handleLOWs(record, libraryTag) {
 // Kun poistetaan tietokantatunnusta X, ja tietueessa on vaihtuvamittainen kenttä, jossa on osakenttä $5 sisältönään X,
 // jos kyseisessä kentässä ei ole muita osakenttiä $5, poistetaan kyseinen kenttä kokonaan
 // jos kentässä on muita osakenttä $5, poistetaan osakenttä $5 X;
-export function handleTaggedFields(record, libraryTag) {
-  const libraryTagVariations = [libraryTag.toUpperCase().slice(0, 5), libraryTag.slice(0, 5), libraryTag.toUpperCase(), libraryTag];
+export function handleTaggedFields(record, libraryTag, {extraTags = [], isils = []} = {}) {
+  const libraryTagVariations = [libraryTag, ...extraTags].flatMap(
+    tag => [tag.toUpperCase().slice(0, 5), tag.slice(0, 5), tag.toUpperCase(), tag],
+  );
+  const matchValues = [...libraryTagVariations, ...isils];
   const taggedFields = record.get(/\d\d\d/u)
     .filter(field => field.subfields && field.subfields
-      .some(sub => sub.code === '5' && libraryTagVariations.includes(sub.value)));
+      .some(sub => sub.code === '5' && matchValues.includes(sub.value)));
 
   if (taggedFields.length < 1) {
     // console.log('No tagged fields found'); // eslint-disable-line
@@ -77,7 +97,7 @@ export function handleTaggedFields(record, libraryTag) {
     // console.log('Removing tagged subfield'); // eslint-disable-line
 
     newField.subfields = newField.subfields.filter(sub => {
-      const taggedSubfield = sub.code === '5' && libraryTagVariations.includes(sub.value);
+      const taggedSubfield = sub.code === '5' && matchValues.includes(sub.value);
       return !taggedSubfield;
     });
     record.insertField(newField);

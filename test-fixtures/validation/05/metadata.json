@@ -1,0 +1,12 @@
+{
+  "description": "Validation OK for clean record with mapped tags (FIKKA, FENNI/VIOLA)",
+  "skip": false,
+  "only": false,
+  "libraryTag": "FIKKA",
+  "expectToFail": false,
+  "expectedFailStatus": 200,
+  "extraTags": [
+    "FENNI",
+    "VIOLA"
+  ]
+}
